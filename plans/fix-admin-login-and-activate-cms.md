@@ -1,0 +1,141 @@
+# پلن رفع خطای ورود مدیر و فعال‌سازی کامل CMS
+
+## هدف و معیار موفقیت
+
+- فرم ورود فعلی با «ایمیل + رمز عبور» بدون تغییر در تجربه کاربری باقی بماند.
+- ورود با حساب Supabase متعلق به `hossain.ahmadloo@gmail.com` موفق شود و کاربر در `/admin` باقی بماند.
+- تنها همان حساب، بر اساس Secret سمت سرور `CMS_ADMIN_EMAIL`، به endpointهای مدیریتی دسترسی داشته باشد.
+- همه قابلیت‌های CMS شامل نوشته‌ها، پیش‌نمایش، رسانه، تنظیمات، انتشار/زمان‌بندی و خروجی‌های عمومی بلاگ به Edge Function متصل و قابل استفاده شوند.
+- خطای نامعتبر بودن اطلاعات ورود، نداشتن مجوز مدیر و در دسترس نبودن backend به‌صورت جدا و قابل فهم نمایش داده شوند.
+
+## یافته‌های فعلی و علت ریشه‌ای
+
+- `AdminAuthContext.signIn` ابتدا با `supabase.auth.signInWithPassword` وارد می‌شود و سپس برای تأیید دسترسی مدیر، `GET /cms/me` را صدا می‌زند.
+- `src/app/lib/blog-api.ts` همه درخواست‌ها را به Edge Function با نام `make-server-9cc30208` می‌فرستد.
+- فایل ورودی `supabase/functions/server/index.tsx` در وضعیت فعلی فقط route مربوط به health را ثبت کرده است؛ بنابراین `/cms/me` و تمام routeهای بلاگ/CMS پاسخ 404 می‌دهند.
+- در شکست مرحله دوم، context کاربر را sign out می‌کند و صفحه ورود یک پیام عمومی «ایمیل یا رمز عبور صحیح نیست...» نشان می‌دهد؛ در نتیجه خطای backend شبیه خطای credential دیده می‌شود.
+- کلاینت روی همه درخواست‌ها هدر `apikey` می‌فرستد، ولی تنظیم CORS فعلی Edge Function این هدر را در `allowHeaders` ندارد؛ این مورد نیز باید برای درخواست‌های مرورگر اصلاح شود.
+- ماژول‌های دامنه از قبل در `cms_auth.ts`، `cms_posts.ts`، `cms_media.ts`، `cms_feeds.ts` و `cms_types.ts` وجود دارند؛ تغییر اصلی، سیم‌کشی امن آن‌ها در entry point است.
+
+## محدوده تغییرات
+
+### ۱. تکمیل Edge Function در `supabase/functions/server/index.tsx`
+
+- prefix ثابت `/make-server-9cc30208` حفظ شود تا با `API_BASE` فرانت‌اند سازگار بماند.
+- CORS برای متدهای موجود فعال بماند و حداقل هدرهای `Content-Type`، `Authorization` و `apikey` را بپذیرد.
+- helperهای محلی کوچک برای پاسخ یکدست `{ data, error }` و تبدیل خطاهای دامنه به status/code/message/field اضافه شوند.
+- خطاهای ناشناخته بدون افشای جزئیات حساس در پاسخ، با status 500 و پیام عمومی برگردند؛ جزئیات فقط در log سرور ثبت شوند.
+
+#### routeهای عمومی
+
+- `GET /health`
+- `GET /blog/posts`
+  - پشتیبانی از `page`، `pageSize`، `query`، `category`، `tag` و `featured`
+  - فقط نوشته‌های عمومی/منتشرشده
+  - مرتب‌سازی نزولی بر اساس تاریخ انتشار و خروجی pagination مطابق `PublicPostPage`
+- `GET /blog/categories`
+  - شمارش دسته‌بندی‌های نوشته‌های عمومی
+- `GET /blog/posts/:slug`
+  - بازگرداندن مقاله عمومی و related posts در صورت امکان؛ 404 برای slug ناموجود یا غیرعمومی
+- `GET /blog/rss.xml`
+- `GET /blog/feed.json`
+- `GET /blog/sitemap.xml`
+- `GET /blog/llms.txt`
+- `GET /blog/llms-full.txt`
+  - content type صحیح برای JSON، XML و text
+  - تولید خروجی با استفاده از `cms_feeds.ts` و تنظیمات فعلی CMS
+
+#### routeهای خصوصی
+
+روی تمام routeهای زیر ابتدا `requireAdmin` اجرا شود؛ token از `Authorization: Bearer ...` اعتبارسنجی و ایمیل user با `CMS_ADMIN_EMAIL` به‌صورت lowercase/trimmed مقایسه شود.
+
+- `GET /cms/me`
+  - بازگرداندن فقط `id` و `email` حساب تأییدشده
+- نوشته‌ها:
+  - `GET /cms/posts`
+  - `GET /cms/posts/:id`
+  - `POST /cms/posts`
+  - `PUT /cms/posts/:id`
+  - `POST /cms/posts/:id/publish`
+  - `POST /cms/posts/:id/schedule`
+  - `POST /cms/posts/:id/unpublish`
+  - `POST /cms/posts/:id/archive`
+  - `POST /cms/posts/:id/trash`
+  - `POST /cms/posts/:id/restore`
+  - `POST /cms/posts/:id/duplicate`
+  - `GET /cms/posts/:id/revisions`
+  - `POST /cms/posts/:id/revisions/:revisionId/restore`
+  - `DELETE /cms/posts/:id/permanent`
+- رسانه:
+  - `GET /cms/media`
+  - `POST /cms/media` با خواندن `multipart/form-data` و فیلدهای `file` و `alt`
+  - `PUT /cms/media/:id`
+  - `DELETE /cms/media/:id`
+- تنظیمات:
+  - `GET /cms/settings`
+  - `PUT /cms/settings`
+
+ترتیب routeهای ثابت و پارامتریک طوری باشد که مسیرهایی مثل `categories`، `rss.xml` یا `revisions` به اشتباه به‌عنوان slug/id تفسیر نشوند.
+
+### ۲. تکمیل عملیات revision restore در backend
+
+- در صورت نبود helper آماده، یک تابع محدود در `cms_posts.ts` اضافه شود که:
+  - revision متعلق به همان post را پیدا کند؛
+  - در صورت نبودن، 404 استاندارد بدهد؛
+  - نسخه فعلی را پیش از restore در تاریخچه نگه دارد؛
+  - محتوای revision را با `id` ثابت، version جدید و `updatedAt/updatedBy` جدید ذخیره کند؛
+  - یکتایی slug و index مربوط به slug را حفظ کند.
+- از پیاده‌سازی موازی یا مدل داده جدید اجتناب شود و همان KV helpers موجود استفاده شوند.
+
+### ۳. شفاف‌کردن خطای ورود در فرانت‌اند
+
+- امضای `signIn(email, password)` و فرم ایمیل/رمز حفظ شود.
+- در `AdminLoginPage` خطا بر اساس منشأ تفکیک شود:
+  - خطای `signInWithPassword`: «ایمیل یا رمز عبور صحیح نیست.»
+  - پاسخ 403 از `/cms/me`: «این حساب اجازه دسترسی به مدیریت محتوا را ندارد.»
+  - 404/5xx/network از Edge Function: «سرور مدیریت محتوا در دسترس نیست؛ استقرار Edge Function را بررسی کنید.»
+- در هر شکست پس از ایجاد session، رفتار امن فعلی یعنی sign out شدن حفظ شود.
+- هیچ ایمیل، رمز، service-role key یا مقدار Secret در bundle، log یا پیام خطا اضافه نشود.
+
+### ۴. پیکربندی و Deploy
+
+- فایل‌های autogenerated یعنی `utils/supabase/info.tsx` و `supabase/functions/server/kv_store.tsx` تغییر نکنند.
+- پیش از Deploy تأیید شود که Secret `CMS_ADMIN_EMAIL` در Make Settings مقدار `hossain.ahmadloo@gmail.com` دارد؛ `SUPABASE_URL` و `SUPABASE_SERVICE_ROLE_KEY` از اتصال مدیریت‌شده Supabase استفاده می‌کنند و نباید دستی در سورس ذخیره شوند.
+- پس از تغییر backend، Edge Function از **Make Settings → Supabase → Deploy/Deploy Edge Function** دوباره deploy شود؛ صرف hot reload فرانت‌اند تغییر server را منتشر نمی‌کند.
+- این کار با deployment اپ استاتیک Figma Make متفاوت است؛ برای رفع این خطا نیازی به تغییر `.figma/make/deploy` نیست.
+
+## مدیریت خطا و ملاحظات امنیتی
+
+- endpointهای عمومی هرگز draft، archived، trashed یا scheduled آینده را منتشر نکنند.
+- endpointهای خصوصی حتی با token معتبر یک کاربر دیگر، پاسخ 403 بدهند.
+- upload فقط MIME typeها و سقف حجم تعریف‌شده در `cms_media.ts` را بپذیرد.
+- خطاهای validation و conflict موجود (`VALIDATION`، `SLUG_CONFLICT`، `VERSION_CONFLICT`، `MEDIA_IN_USE`) با status اصلی خود به فرانت‌اند منتقل شوند.
+- پاسخ‌های auth و خطاها همیشه envelope سازگار با parser فعلی `blog-api.ts` داشته باشند.
+
+## برنامه بررسی و پذیرش
+
+### بررسی محلی
+
+1. اجرای `pnpm build` برای کنترل TypeScript/Vite و اطمینان از سالم‌بودن frontend bundle.
+2. مرور تطبیقی routeهای ثبت‌شده در `index.tsx` با تمام متدهای `blogApi` تا endpoint جاافتاده‌ای باقی نماند.
+3. اطمینان از اینکه هیچ secret یا credential جدیدی وارد diff نشده است.
+
+### smoke test پس از Deploy
+
+1. `GET .../health` باید 200 بدهد.
+2. `GET .../cms/me` بدون token باید JSON با status 401 بدهد، نه 404 یا HTML.
+3. ورود با رمز اشتباه باید پیام مخصوص credential را نشان دهد و session نسازد.
+4. ورود با حساب مدیر باید `/cms/me` با status 200 بگیرد، به `/admin` هدایت شود و پس از refresh همچنان وارد بماند.
+5. token یک حساب غیرمدیر، در صورت وجود برای تست، باید از `/cms/me` پاسخ 403 بگیرد.
+6. داشبورد، فهرست نوشته‌ها، رسانه‌ها و تنظیمات باید بدون خطای API بارگذاری شوند.
+7. یک draft آزمایشی ساخته، ویرایش و حذف دائمی شود؛ یک transition انتشار/لغو انتشار و یک restore revision بررسی شود.
+8. یک تصویر مجاز کوچک upload و سپس حذف شود.
+9. صفحه `/blog` و یک مقاله منتشرشده بررسی شوند و RSS، JSON Feed، Sitemap و `llms.txt` پاسخ 200 با content type مناسب بدهند.
+
+## خارج از محدوده
+
+- حذف ایمیل از فرم یا ورود فقط با نام/رمز.
+- تغییر ظاهر صفحه ورود یا سایر صفحات CMS.
+- تغییر لینک‌های ناوبار عمومی؛ وظیفه قبلی «لینک ورود مدیر و حذف بلاگ تکراری» جدا باقی می‌ماند.
+- تغییر provider احراز هویت، ساخت حساب مدیر جدید یا reset کردن رمز عبور.
+- تغییر اسکریپت deploy اپ استاتیک Figma Make.

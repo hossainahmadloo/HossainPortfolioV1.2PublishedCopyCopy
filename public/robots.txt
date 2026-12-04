@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/sitemap.xml

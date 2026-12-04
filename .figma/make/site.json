@@ -1,0 +1,20 @@
+{
+  "title": "Hossain ahmadloo",
+  "description": "پورتفولیو و یادداشت‌های حسین احمدلو درباره طراحی محصول، سیستم‌های پیچیده، تجربه کاربری و محصولات مبتنی بر هوش مصنوعی.",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/.figma/make/favicon.png"
+  },
+  "openGraph": {
+    "image": "/.figma/make/social-image.png"
+  },
+  "customScripts": {
+    "headStart": "<script type=\"text/javascript\">\n    (function(c,l,a,r,i,t,y){\n        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};\n        t=l.createElement(r);t.async=1;t.src=\"https://www.clarity.ms/tag/\"+i;\n        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);\n    })(window, document, \"clarity\", \"script\", \"xrigxp8jic\");\n</script>"
+  },
+  "accessibility": {
+    "addBypassLinks": true,
+    "ignoreReducedMotion": false
+  }
+}

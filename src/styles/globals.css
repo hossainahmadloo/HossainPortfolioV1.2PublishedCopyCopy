@@ -1,0 +1,105 @@
+.cms-editor-content > * + *,
+.blog-article-content > * + * {
+  margin-top: 1.4em;
+}
+
+.cms-editor-content h2,
+.blog-article-content h2 {
+  margin-top: 2.4em;
+  color: #f5f5f5;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.65;
+}
+
+.cms-editor-content h3,
+.blog-article-content h3 {
+  margin-top: 2em;
+  color: #ededed;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.cms-editor-content p,
+.blog-article-content p {
+  color: #b5b5b5;
+  line-height: 2.15;
+}
+
+.cms-editor-content ul,
+.cms-editor-content ol,
+.blog-article-content ul,
+.blog-article-content ol {
+  margin-inline-start: 1.5rem;
+  color: #b5b5b5;
+  line-height: 2;
+}
+
+.cms-editor-content ul,
+.blog-article-content ul {
+  list-style: disc;
+}
+
+.cms-editor-content ol,
+.blog-article-content ol {
+  list-style: decimal;
+}
+
+.cms-editor-content blockquote,
+.blog-article-content blockquote {
+  border-inline-start: 3px solid #7792ff;
+  border-radius: 0.5rem;
+  background: rgba(119, 146, 255, 0.08);
+  padding: 1rem 1.25rem;
+  color: #c9d1ff;
+}
+
+.cms-editor-content pre,
+.blog-article-content pre {
+  direction: ltr;
+  overflow-x: auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.75rem;
+  background: #090909;
+  padding: 1rem;
+  color: #d7deff;
+  font: 0.85rem/1.8 Consolas, monospace;
+  text-align: left;
+}
+
+.cms-editor-content code:not(pre code),
+.blog-article-content code:not(pre code) {
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.15rem 0.35rem;
+  color: #c9d1ff;
+}
+
+.cms-editor-content a,
+.blog-article-content a {
+  color: #91a6ff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.cms-editor-content img,
+.blog-article-content img {
+  width: 100%;
+  border-radius: 0.9rem;
+}
+
+.cms-editor-content hr,
+.blog-article-content hr {
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid #303030;
+}
+
+.cms-editor-content .is-editor-empty:first-child::before {
+  float: right;
+  height: 0;
+  color: #555;
+  content: attr(data-placeholder);
+  pointer-events: none;
+}

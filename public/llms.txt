@@ -1,0 +1,11 @@
+# Hossain Ahmadloo — Product Design Blog
+
+This portfolio publishes Persian articles about product design, complex systems, UX research, and AI product design.
+
+The dynamic AI-readable index is available from the blog's Supabase Edge Function:
+
+- LLM summary index: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/llms.txt
+- Full article summaries: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/llms-full.txt
+- JSON Feed: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/feed.json
+- RSS: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/rss.xml
+- Sitemap: https://cmqgbrzhgizpamzudyxr.supabase.co/functions/v1/make-server-9cc30208/blog/sitemap.xml
